@@ -1,0 +1,29 @@
+.mpi/
+__pycache__/
+*.o
+*.d
+solver/cfd_mpi
+results/
+.DS_Store
+
+# Compiled libraries and solver outputs
+*.a
+*.so
+*.dylib
+*.obj
+*.bin
+*.npz
+*.vti
+*.vtu
+*.pvd
+*.log
+*.pyc
+*.dSYM/
+build/
+.venv/
+.env
+
+# Personal image case and source photographs
+/image.toml
+/examples/*
+!/examples/cat.png

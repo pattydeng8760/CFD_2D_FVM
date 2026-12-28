@@ -1,0 +1,60 @@
+[mesh]
+length_x = 6.0
+length_y = 2.0
+dx = 0.025
+dy = 0.025
+
+[image]
+file = "examples/cat.png"
+height = 0.6
+method = "dark"
+threshold = 0.5
+
+[fluid]
+density = 1.0
+dynamic_viscosity = 0.05
+
+[initial]
+pressure = 0.0
+
+[boundary.west]
+type = "velocity_inlet"
+u = 1.0
+[boundary.east]
+type = "pressure_outlet"
+pressure = 0.0
+[boundary.south]
+type = "wall"
+u = 0.0
+[boundary.north]
+type = "wall"
+u = 0.0
+
+[numerics]
+coupling = "simple"
+convection = "upwind"
+velocity_relaxation = 0.7
+pressure_relaxation = 0.3
+tolerance = 1e-6
+max_iterations = 3000
+momentum_sweeps = 10
+pressure_tolerance = 1e-9
+pressure_iterations = 5000
+pressure_preconditioner = "multigrid"
+# Steady acceleration. CFL ramps only during the initial SIMPLEC sweeps.
+adaptive_pressure = true
+pseudo_cfl = 5
+pseudo_max = 1000
+coarse_iterations = 100
+
+[compute]
+ranks = 4
+blocks_x = 2
+blocks_y = 2
+
+[output]
+directory = "results/image"
+interval = 50
+plots = true
+gif = false
+gif_fps = 20

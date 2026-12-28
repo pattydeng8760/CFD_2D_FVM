@@ -1,0 +1,57 @@
+[mesh] # SI units. Each length must contain an integer number of cells.
+length_x = 1.0
+length_y = 1.0
+dx = 0.0025
+dy = 0.0025
+
+[fluid]
+density = 1.0
+dynamic_viscosity = 0.01
+
+[initial]
+pressure = 0.0
+
+[boundary.west]
+type = "wall"
+v = 0.0
+[boundary.east]
+type = "wall"
+v = 0.0
+[boundary.south]
+type = "wall"
+u = 0.0
+[boundary.north]
+type = "wall"
+u = 4.0
+
+[numerics]
+coupling = "simple" # simple, simplec or piso
+convection = "muscl" # central, upwind, linear_upwind, muscl, quick, limited_quick, tvd
+velocity_relaxation = 0.7
+pressure_relaxation = 0.3
+tolerance = 1e-9
+max_iterations = 5000
+momentum_sweeps = 10
+pressure_tolerance = 1e-9
+pressure_iterations = 2000
+pressure_preconditioner = "cosine" # cosine or jacobi
+
+[compute]
+ranks = 16
+blocks_x = 4
+blocks_y = 4
+
+[output]
+directory = "results"
+interval = 100
+plots = true
+
+[time] # Applied only for PISO
+method = "crank_nicolson" # forward_euler, backward_euler, rk2, ab2, crank_nicolson
+dt = 0.0025 # s
+steps = 2000
+cfl_limit = 5.0 # explicit only
+correctors = 4
+max_outer = 200
+inner_tolerance = 1e-3
+save_interval = 20

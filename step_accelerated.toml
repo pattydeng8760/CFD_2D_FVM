@@ -1,0 +1,60 @@
+[mesh] # SI units. Each length must contain an integer number of cells.
+length_x = 8
+length_y = 2.0
+dx = 0.02
+dy = 0.005
+
+[step] # Lower-left solid, dimensions in metres
+length = 1
+height = 0.5
+
+[fluid]
+density = 1.0
+dynamic_viscosity = 0.025
+
+[initial]
+pressure = 0.0
+
+[boundary.west]
+type = "velocity_inlet"
+u = 4.0
+[boundary.east]
+type = "pressure_outlet"
+pressure = 0.0
+[boundary.south]
+type = "wall"
+u = 0.0
+[boundary.north]
+type = "wall"
+u = 0.0
+
+[numerics]
+coupling = "simplec"
+convection = "upwind" # central, upwind, linear_upwind, muscl, quick, limited_quick, tvd
+velocity_relaxation = 0.92
+pressure_relaxation = 0.85
+tolerance = 1e-3
+max_iterations = 3000
+momentum_sweeps = 10
+pressure_tolerance = 1e-9
+pressure_iterations = 5000
+pressure_preconditioner = "multigrid"
+
+# Steady acceleration. CFL ramps only during the initial SIMPLEC sweeps.
+adaptive_pressure = true
+pseudo_cfl = 10.0
+pseudo_max = 1000.0
+coarse_iterations = 700
+
+[compute]
+ranks = 16
+blocks_x = 4
+blocks_y = 4
+
+[output]
+directory = "results/step_accelerated"
+interval = 50
+plots = true
+gif = false
+gif_fps = 20
+

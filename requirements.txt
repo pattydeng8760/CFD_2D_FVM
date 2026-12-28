@@ -1,0 +1,6 @@
+numpy
+matplotlib
+tomli; python_version < "3.11"
+
+Pillow>=9.1
+scipy
