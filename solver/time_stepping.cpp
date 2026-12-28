@@ -127,23 +127,42 @@ int stage(const Block& b,const Case& c,Flow& f,const Flow& old,const Pair& known
             std::swap(f.v,next.v);
         }
 
-        // Use the accepted flow plus integrated nonpressure acceleration at the face.
+        // Interpolate the pressure-free momentum predictor with the same
+        // diagonal used for projection. Treat the old face flux separately
+        // so the time derivative retains its conservative face history.
         b.exchange(f.u);
         b.exchange(f.v);
+        conductance(b,c,d,laplace);
         for(int i=1;i<=b.nx;i++) {
             for(int j=1;j<=b.ny;j++) {
+                // Explicit and trapezoidal stages use the full time-integrated
+                // force to preserve the time centering of the face update.
+                if(theta!=1.) {
+                    increment.u[i][j]=(source.u[i][j]+grad.u[i][j]+a.neighbors(f.u,i,j)
+                                      -a.p[i][j]*f.u[i][j])/mass+f.u[i][j]-old.u[i][j];
+                    increment.v[i][j]=(source.v[i][j]+grad.v[i][j]+a.neighbors(f.v,i,j)
+                                      -a.pv[i][j]*f.v[i][j])/mass+f.v[i][j]-old.v[i][j];
+                    if(c.open_x(b.i0+i,b.j0+j)) f.fx[i][j]=old.fx[i][j]-h*c.dy/c.dx*(f.p[i+1][j]-f.p[i][j]);
+                    if(c.inlet && i+b.i0==c.nx)
+                        f.fx[i][j]=old.fx[i][j]+2*h*c.dy/c.dx*f.p[i][j];
+                    if(c.open_y(b.i0+i,b.j0+j)) f.fy[i][j]=old.fy[i][j]-h*c.dx/c.dy*(f.p[i][j+1]-f.p[i][j]);
+                    continue;
+                }
                 increment.u[i][j]=(source.u[i][j]+grad.u[i][j]+a.neighbors(f.u,i,j)
-                                  -a.p[i][j]*f.u[i][j])/mass+f.u[i][j]-old.u[i][j];
+                                  -mass*old.u[i][j])/a.p[i][j];
                 increment.v[i][j]=(source.v[i][j]+grad.v[i][j]+a.neighbors(f.v,i,j)
-                                  -a.pv[i][j]*f.v[i][j])/mass+f.v[i][j]-old.v[i][j];
-                if(c.open_x(b.i0+i,b.j0+j)) f.fx[i][j]=old.fx[i][j]-h*c.dy/c.dx*(f.p[i+1][j]-f.p[i][j]);
+                                  -mass*old.v[i][j])/a.pv[i][j];
+                // Convert old mass flow per depth to a pressure difference [Pa].
+                if(c.open_x(b.i0+i,b.j0+j))
+                    f.fx[i][j]=laplace.e[i][j]*(old.fx[i][j]*c.dx/(h*c.dy)
+                                               -(f.p[i+1][j]-f.p[i][j]));
                 if(c.inlet && i+b.i0==c.nx)
-                    f.fx[i][j]=old.fx[i][j]+2*h*c.dy/c.dx*f.p[i][j];
-                if(c.open_y(b.i0+i,b.j0+j)) f.fy[i][j]=old.fy[i][j]-h*c.dx/c.dy*(f.p[i][j+1]-f.p[i][j]);
+                    f.fx[i][j]=laplace.e[i][j]*(old.fx[i][j]*c.dx/(2*h*c.dy)+f.p[i][j]);
+                if(c.open_y(b.i0+i,b.j0+j))
+                    f.fy[i][j]=laplace.n[i][j]*(old.fy[i][j]*c.dy/(h*c.dx)
+                                               -(f.p[i][j+1]-f.p[i][j]));
             }
         }
-        // Reuse face conductances for every neighbor pass on the frozen stencil.
-        conductance(b,c,d,laplace);
         // The mobility is fixed for all correctors of this predictor.
         std::unique_ptr<Multigrid> mg;
         if(c.preconditioner==Case::Multigrid)
@@ -159,6 +178,19 @@ int stage(const Block& b,const Case& c,Flow& f,const Flow& old,const Pair& known
                     if(c.inlet && i+b.i0==c.nx)
                         f.fx[i][j]+=c.rho*c.dy*increment.u[i][j];
                     if(c.open_y(b.i0+i,b.j0+j)) f.fy[i][j]+=.5*c.rho*c.dx*(increment.v[i][j]+increment.v[i][j+1]);
+                }
+            }
+            // Relax the trapezoidal face residual by the ratio of implicit
+            // to transient mobility. Keep the full centered force at convergence.
+            if(theta==.5 && pass==0) {
+                for(int i=1;i<=b.nx;i++) {
+                    for(int j=1;j<=b.ny;j++) {
+                        double wx=laplace.e[i][j]*c.dx/(h*c.dy);
+                        if(c.inlet && b.i0+i==c.nx) wx*=.5;
+                        double wy=laplace.n[i][j]*c.dy/(h*c.dx);
+                        f.fx[i][j]=previous.u[i][j]+wx*(f.fx[i][j]-previous.u[i][j]);
+                        f.fy[i][j]=previous.v[i][j]+wy*(f.fy[i][j]-previous.v[i][j]);
+                    }
                 }
             }
             b.exchange(f.fx);
