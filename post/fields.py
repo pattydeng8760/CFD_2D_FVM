@@ -242,7 +242,7 @@ def plot(directory,m,fields,case,converged):
         ax = fig.subplots()
         ax.set_facecolor('0.75')
         limits = dict(vmin=0.,vmax=maximum or 1.) if label==VELOCITY else {}
-        image = ax.pcolormesh(x,y,values,shading='nearest',cmap=colormaps['viridis'].resampled(256),**limits)
+        image = ax.pcolormesh(x,y,values,shading='nearest',cmap=colormaps['seismic'].resampled(256),**limits)
         fig.colorbar(image,ax=ax,label=label,pad=.02,aspect=22)
         ax.set(xlabel=X_LABEL,ylabel=Y_LABEL,aspect='equal',title=title,
                xlim=(0,m.length_x),ylim=(0,m.length_y))

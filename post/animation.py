@@ -1,8 +1,27 @@
-"""Stream saved PISO states to looping GIFs with time-independent color scales."""
+"""Stream saved PISO states to GIFs and MP4s with time-independent color scales."""
 from pathlib import Path
 from tempfile import TemporaryDirectory
+import shutil
+import subprocess
 import numpy as np
 from .fields import X_LABEL,Y_LABEL,VELOCITY,PRESSURE,figure_size,overlay,draw_subject
+
+
+def export_mp4(source):
+    """Convert a GIF to H.264, preserving frame timing and padding odd dimensions."""
+    encoder = shutil.which('ffmpeg')
+    if not encoder:
+        print('----> MP4 skipped. Install FFmpeg with libx264 and add it to PATH.')
+        return
+    destination = source.with_suffix('.mp4')
+    with TemporaryDirectory(dir=source.parent) as work:
+        video = Path(work)/destination.name
+        subprocess.run([encoder,'-v','error','-ignore_loop','1','-min_delay','1',
+                        '-i',str(source),'-vf','pad=ceil(iw/2)*2:ceil(ih/2)*2',
+                        '-c:v','libx264','-crf','16','-pix_fmt','yuv420p',
+                        '-movflags','+faststart',str(video)],check=True)
+        video.replace(destination)
+    print(f'----> Saved {destination}')
 
 
 def animate(directory,mesh,controls):
@@ -20,7 +39,7 @@ def animate(directory,mesh,controls):
 
     Returns:
     --------
-    None. Publish three looping files in animations after all frames succeed.
+    None. Publish three GIF and MP4 pairs in animations after all frames succeed.
     """
     from matplotlib import colormaps
     from matplotlib.figure import Figure
@@ -54,7 +73,7 @@ def animate(directory,mesh,controls):
         for name in ('velocity','streamlines','pressure'):
             # Reserve 192 field colors even when most cells have nearly equal values.
             # The remaining 64 shades preserve text, arrows and streamline edges.
-            cmap = colormaps['RdBu_r' if name=='pressure' else 'viridis'].resampled(192)
+            cmap = colormaps['RdBu_r' if name=='pressure' else 'seismic'].resampled(192)
             colors = cmap(np.arange(192),bytes=True)[:,:3]
             gray = np.repeat(np.linspace(0,255,64,dtype=np.uint8)[:,None],3,axis=1)
             palette = Image.new('P',(1,1))
@@ -104,3 +123,4 @@ def animate(directory,mesh,controls):
                 stream.write(b';')
             target.replace(folder/target.name)
             print(f'----> Saved {len(steps)} frames at {1000/delay:g} fps to {folder/target.name}')
+            export_mp4(folder/target.name)
